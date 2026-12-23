@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "898447714371",
+    "firebase_url": "https://pluschat-db71d-default-rtdb.firebaseio.com",
+    "project_id": "pluschat-db71d",
+    "storage_bucket": "pluschat-db71d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:898447714371:android:d7a6ba70713f156b374cf6",
+        "android_client_info": {
+          "package_name": "com.pulsechat.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBS03QegvFMFE0XPHFJRyvwXEqQabD9y-s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
