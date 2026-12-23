@@ -13,6 +13,7 @@ import android.webkit.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 
 class MainActivity : AppCompatActivity() {
@@ -62,18 +63,40 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        web.clearCache(true)
         web.loadUrl("https://shawonnj7-svg.github.io/pulsechat/")
 
-        FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
-            getSharedPreferences("pulsechat", MODE_PRIVATE).edit().putString("fcm_token", token).apply()
-            if (::web.isInitialized) web.post {
-                web.evaluateJavascript(
-                    "window.dispatchEvent(new CustomEvent('pulse-native-token-ready',{detail:{token:'$token'}}));",
-                    null
-                )
-            }
-        }
+        fetchFcmToken()
         pendingActionIntent = intent
+    }
+
+    private fun fetchFcmToken() {
+        try {
+            FirebaseApp.initializeApp(this)
+            FirebaseMessaging.getInstance().token
+                .addOnSuccessListener { token ->
+                    getSharedPreferences("pulsechat", MODE_PRIVATE).edit()
+                        .putString("fcm_token", token)
+                        .putString("fcm_error", "")
+                        .apply()
+                    if (::web.isInitialized) web.post {
+                        web.evaluateJavascript(
+                            "window.dispatchEvent(new CustomEvent('pulse-native-token-ready',{detail:{token:'$token'}}));",
+                            null
+                        )
+                    }
+                }
+                .addOnFailureListener { e ->
+                    val errMsg = e.localizedMessage ?: e.javaClass.simpleName
+                    getSharedPreferences("pulsechat", MODE_PRIVATE).edit()
+                        .putString("fcm_error", errMsg)
+                        .apply()
+                }
+        } catch (e: Exception) {
+            getSharedPreferences("pulsechat", MODE_PRIVATE).edit()
+                .putString("fcm_error", e.localizedMessage ?: "Init error")
+                .apply()
+        }
     }
 
     private fun requestAppPermissions() {
@@ -124,6 +147,12 @@ class MainActivity : AppCompatActivity() {
     inner class NativeBridge {
         @JavascriptInterface
         fun getFcmToken(): String = getSharedPreferences("pulsechat", MODE_PRIVATE).getString("fcm_token", "") ?: ""
+
+        @JavascriptInterface
+        fun getFcmError(): String = getSharedPreferences("pulsechat", MODE_PRIVATE).getString("fcm_error", "") ?: ""
+
+        @JavascriptInterface
+        fun refreshToken() { runOnUiThread { fetchFcmToken() } }
 
         @JavascriptInterface
         fun platform(): String = "android-native"
