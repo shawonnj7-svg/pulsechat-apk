@@ -25,7 +25,7 @@ class PulseMessagingService : FirebaseMessagingService() {
         val callId = data["callId"] ?: ""
         val title = data["title"] ?: if (isCall) "Incoming PulseChat Call" else "PulseChat"
         val body = data["body"] ?: if (isCall) "কল রিসিভ করতে ট্যাপ করুন" else "নতুন মেসেজ এসেছে"
-        val channelId = if (isCall) "pulse_calls_v2" else "pulse_messages_v2"
+        val channelId = if (isCall) "pulse_calls_v4" else "pulse_messages_v4"
 
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
@@ -58,7 +58,7 @@ class PulseMessagingService : FirebaseMessagingService() {
             manager.createNotificationChannel(channel)
         }
 
-        val open = Intent(this, MainActivity::class.java).apply {
+        val openIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("callId", callId)
             putExtra("call_action", "open")
@@ -66,7 +66,7 @@ class PulseMessagingService : FirebaseMessagingService() {
         val openPending = PendingIntent.getActivity(
             this,
             (if (callId.isNotBlank()) callId.hashCode() else 1001),
-            open,
+            openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -87,16 +87,30 @@ class PulseMessagingService : FirebaseMessagingService() {
         }
 
         if (isCall && callId.isNotBlank()) {
-            val accept = Intent(this, CallActionReceiver::class.java).apply {
-                action = CallActionReceiver.ACTION_ACCEPT
+            val acceptIntent = Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 putExtra("callId", callId)
+                putExtra("call_action", "accept")
             }
-            val reject = Intent(this, CallActionReceiver::class.java).apply {
-                action = CallActionReceiver.ACTION_REJECT
+            val rejectIntent = Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 putExtra("callId", callId)
+                putExtra("call_action", "reject")
             }
-            val acceptPending = PendingIntent.getBroadcast(this, callId.hashCode() + 1, accept, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            val rejectPending = PendingIntent.getBroadcast(this, callId.hashCode() + 2, reject, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+            val acceptPending = PendingIntent.getActivity(
+                this,
+                callId.hashCode() + 10,
+                acceptIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val rejectPending = PendingIntent.getActivity(
+                this,
+                callId.hashCode() + 20,
+                rejectIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
             builder.setOngoing(true)
                 .addAction(android.R.drawable.sym_call_incoming, "Accept", acceptPending)
                 .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Reject", rejectPending)
